@@ -12,10 +12,10 @@ function line(x,y,a,b,c,w){g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.strokeSty
 function txt(t,x,y,size=18,c=W,weight=800,max=380){g.textAlign='center';g.textBaseline='middle';g.font=weight+' '+size+'px "Segoe UI",Arial,sans-serif';g.fillStyle=c;g.fillText(t,x,y,max)}
 function at(x,y,k,f,a=0){g.save();g.translate(x,y);g.rotate(a);g.scale(k,k);f();g.restore()}
 function grad(y,h,...cs){let l=g.createLinearGradient(0,y,0,h);cs.forEach((c,i)=>l.addColorStop(i/(cs.length-1),c));return l}
-let time=0,state='home',buttons=[],focusIndex=-1,stage=0,elapsed=0,fat=0,cash=0,points=0,wheels=[],items=[],lane=1,x=200,spawn=0,flash=0,toast='',until=0,pump=0,eaten=0,flower=0,ending=0,combo=0,sound=true,ctx,record=0,saved
-const key='winterTrip3',routes=['Нефтеюганск','Салым','Уват','Тобольск','Тюмень'],duration=130
+let time=0,state='home',buttons=[],focusIndex=-1,stage=0,elapsed=0,fat=0,cash=0,points=0,wheels=[],items=[],lane=1,x=200,flash=0,toast='',until=0,pump=0,eaten=0,flower=0,ending=0,combo=0,sound=true,ctx,record=0,saved
+const key='winterTrip4',routes=['Нефтеюганск','Салым','Уват','Тобольск','Тюмень'],duration=60
 try{record=+localStorage.bestTrip||0;saved=JSON.parse(localStorage.getItem(key))}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify([stage,fat,cash,points]))}catch{}}
+function save(){try{localStorage.setItem(key,JSON.stringify([stage,fat,cash,points,extra]))}catch{}}
 function beep(n=600){if(!sound||!ctx)return;let o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=n;o.connect(v);v.connect(ctx.destination);v.gain.value=.06;v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.17);o.start();o.stop(ctx.currentTime+.18)}
 function go(s){state=s;focusIndex=-1;until=0;buttons=[]}
 function note(t){toast=t;until=time+1.35}
@@ -73,6 +73,10 @@ at(lean,-140,1,()=>{
 box(-35,23,64,18,girl?ice:Y,9,2)
 oval(0,0,35,34,skin,3);oval(32,6,6,5,skin)
 oval(-27,4,8,10,skin);oval(9,11,8,5,'#ff917d')
+if(!girl){
+g.beginPath();g.moveTo(-25,-8);g.lineTo(-15,-8);g.quadraticCurveTo(-14,21,15,20);g.quadraticCurveTo(25,24,33,17);g.quadraticCurveTo(35,38,12,39);g.lineTo(7,42);g.lineTo(3,38);g.quadraticCurveTo(-26,35,-25,-8);paint('#633829',2)
+for(let j=0;j<4;j++)line(-11+j*10,20+Math.min(j,1)*7,-8+j*10,24+Math.min(j,1)*7,'#91543b',2)
+}
 if(kiss>.8||girl){g.beginPath();g.arc(18,1,5,PI,PI*2);g.strokeStyle=D;g.lineWidth=2.6;g.stroke()}else oval(18,0,3.5,5,D)
 if(kiss>.8)oval(33,14,5,3,R)
 else {g.beginPath();g.arc(23,11,7,.2,2.5);g.strokeStyle=D;g.lineWidth=2.6;g.stroke()}
@@ -85,8 +89,8 @@ function home(){sky();hero();snow()
 txt('НЕФТЕЮГАНСК   •   ТЮМЕНЬ',200,63,16,ice)
 txt('К Диане!',200,140,75,D,950);txt('К Диане!',200,134,75,W,950)
 txt('Зимняя поездка Ильи',200,198,23,Y)
-txt(record?'Рекорд  ·  '+record+' очков':'4 участка   •   3 АЗС   •   ≈ 10 минут',200,557,17,D)
-btn(saved?'Продолжить поездку':'Сменить колёса  →',592,()=>{if(saved){[stage,fat,cash,points]=saved;start()}else go('garage')})
+txt(record?'Рекорд  ·  '+record+' очков':'4 участка по минуте   •   3 АЗС',200,557,17,D)
+btn(saved?'Продолжить поездку':'Сменить колёса  →',592,()=>{if(saved){[stage,fat,cash,points]=saved;if(stage===3&&cash===bouquetPrice){stage=4;go("flowers")}else start(saved[4])}else go('garage')})
 if(saved)btn('Новая игра',660,reset,ice,75,250,47)
 else txt('Касания  /  стрелки и Enter',200,685,16,D)}
 function reset(){stage=fat=cash=points=0;wheels=[];saved=null;go('garage')}
@@ -101,51 +105,63 @@ else{oval(x+27,y-27,14,14,Y);txt('+',x+27,y-28,23,D);hit(x-48,y-48,96,96,()=>whe
 txt('Зимние шины   '+wheels.length+' / 4',200,576,21,Y)
 if(wheels.length===4)btn('К Диане!  →',622,start)
 else txt('Стрелки для выбора  •  Enter для замены',200,641,15)}
-function start(){save();lane=1;x=200;items=[];spawn=1;elapsed=combo=flash=0;go('road')}
+const waves=[26,30,34,38],speed=[215,250,290,335]
+let wave=0,extra=false,limit=60,target=0
+const bouquetPrice=waves[3]
+function start(retry=false){
+extra=retry===true
+if(stage===3&&!extra){points+=cash*5;cash=0}
+wave=0;target=extra?bouquetPrice-cash:waves[stage];limit=extra?Math.ceil(3+(target-1)*1.48+1):duration
+save();lane=1;x=200;items=[];elapsed=combo=flash=0;go('road')}
 function move(n){lane=Math.max(0,Math.min(2,lane+n))}
 function tick(dt){
 if(state==='pump'){pump=Math.min(1,pump+dt*.48);if(pump===1){go('food');beep(820)}}
 if(state!=='road')return
-elapsed+=dt;flash-=dt;spawn-=dt
-if(elapsed>=duration){stage++;eaten=pump=0;go(stage===4?'flowers':'station');beep(990);return}
-let v=210+stage*24+elapsed*.25
+elapsed+=dt;flash-=dt
+if(elapsed+1e-8>=limit){stage++;eaten=pump=0;go(stage===4?'flowers':'station');if(stage===4){stage=3;extra=cash<bouquetPrice;save();stage=4};beep(990);return}
+let v=speed[stage]+elapsed*.3
 x+=(100+100*lane-x)*(1-Math.exp(-dt*17))
-if(spawn<=0&&elapsed<duration-3.5){
+if(wave<target&&elapsed>=1+wave*(extra?1.48:55/waves[stage])){
 let p=Math.floor(Math.random()*3),q=(p+1+Math.floor(Math.random()*2))%3
 let add=(l,t)=>items.push({x:100+l*100,y:-60,t})
 let obstacle=()=>1+Math.floor(Math.random()*3)
-add(p,obstacle());if(Math.random()<.2+stage*.13){add(q,obstacle());add(3-p-q,0)}else add(q,0)
-spawn=1.85-stage*.15+Math.random()*.55}
-for(let a of items){a.y+=v*dt
-if(Math.abs(a.x-x)<49&&Math.abs(a.y-568)<(a.t===1?98:67)){
+add(p,wave%(5-stage)===1?4:obstacle());if(Math.random()<.2+stage*.13){add(q,obstacle());add(3-p-q,0)}else add(q,0)
+wave++}
+for(let a of items){a.y+=(v+(a.t===4?72:0))*dt
+if(Math.abs(a.x-x)<49&&Math.abs(a.y-568)<(a.t===1||a.t===4?98:67)){
 a.y=900
-if(a.t){flash=.45;combo=0;cash=Math.max(0,cash-1);points=Math.max(0,points-40);beep(110);note('Удар!  −40 очков')}else{cash++;combo++;points+=10+fat*6+Math.min(combo,10);beep(760)}}}
+if(a.t){flash=.45;combo=0;if(stage<3)cash=Math.max(0,cash-1);points=Math.max(0,points-40);beep(110);note(stage===3?'Удар!  −40 очков':'Удар!  −40 очков и до 1 ★')}else{cash++;combo++;points+=10+fat*6+Math.min(combo,10);beep(760)}}}
 items=items.filter(a=>a.y<810)}
-function stats(){box(15,16,370,57,D,19);txt(points+' очк.',83,44,18);txt('● '+cash,198,44,19,Y);txt('Пузо +'+fat,308,44,17,M)}
+function stats(){box(15,16,370,57,D,19);txt(points+' очк.',83,44,18);txt('★ '+cash+(stage>=3?'/38':''),198,44,18,Y);txt('Пузо +'+fat,308,44,17,M)}
 function road(){
 box(0,0,400,740,['#d6ecfa','#b7d7f0','#a4badf','#848bb9'][stage])
-let d=elapsed*(210+stage*24+elapsed*.125)
+let d=elapsed*(speed[stage]+elapsed*.15)
 box(48,0,304,740,'#48566f');for(let i of [54,346])box(i,0,3,740,ice)
 for(let i of [150,250])for(let j=-1;j<10;j++)box(i-2,j*85+d%85,4,43,'#c7d7ea',2)
 for(let j=-1;j<8;j++){tree(13,j*123+d%123,.95);tree(385,j*123+d%123+55,.86)}
 for(let a of items)at(a.x,a.y,1,()=>{
 if(!a.t){oval(0,0,20,20,Y,3);oval(0,0,14,14,'#ed8e24');txt('★',0,-1,22,W)}
+if(a.t===4){
+for(let i of [-17,17])poly('#fff8ac88',i-6,43,i+6,43,i+19,113,i-19,113)
+at(0,0,1,()=>car(0,0,1,'#ac89fa'),PI)
+for(let i of [-17,17])oval(i,47,7,4,'#ffffbe')}
 if(a.t===1)car(0,0,1,R)
 if(a.t===2){oval(0,8,35,20,'#7293c8',3);oval(-11,1,23,17,ice);oval(11,-5,19,21,W);oval(21,8,12,10,ice)}
 if(a.t===3){box(-33,-18,66,36,'#ff7844',6,3);for(let i=-30;i<21;i+=20)poly(W,i,14,i+9,-14,i+19,-14,i+10,14)}
 })
 poly('#fff4ab33',x-24,526,x-55,391,x+55,391,x+24,526)
 car(x,568,1.08);if(flash>0)box(0,0,400,740,'#ff434345')
-stats();box(15,79,312,64,D,17);txt(routes[stage]+' → '+routes[stage+1]+'   '+Math.ceil(duration-elapsed)+' с',171,100,16,W,750,295)
-box(30,119,280,8,'#465473',4);box(30,119,280*(1-elapsed/duration),8,Y,4)
+stats();box(15,79,312,64,D,17);txt((extra?'За звёздами':routes[stage]+' → '+routes[stage+1])+'   '+Math.ceil(limit-elapsed)+' с',171,100,16,W,750,295)
+box(30,119,280,8,'#465473',4);box(30,119,280*(1-elapsed/limit),8,Y,4)
 btn('Ⅱ',80,()=>go('pause'),ice,335,51,56)
 btn('←',653,()=>move(-1),ice,30,156);btn('→',653,()=>move(1),ice,214,156)
-if(elapsed<5){box(34,184,332,86,D,15);txt('Лови монеты, объезжай преграды',200,210,17,Y);txt('Свайп или касание слева / справа',200,242,16)}
+if(elapsed<2.8&&!extra){box(34,184,332,86,D,15);txt((stage===3?'Для букета собери все 38 ★':'Собирай ★ на еду • Бургер '+price(0,stage)+' ★'),200,210,17,Y);txt('Свайп или касание слева / справа',200,242,16)}
 if(state==='pause'){buttons=[];box(0,0,400,740,'#10192ccf');txt('Пауза',200,266,40);btn('Продолжить',334,()=>go('road'));btn(sound?'Звук включён':'Звук выключен',410,()=>sound=!sound,ice)}
 }
+function price(i,j=stage-1){return Math.round(waves[j]*[.30,.20,.16][i])}
 function eat(i){
-let cost=eaten*3
-if(cash<cost){note('Не хватает монет');return}
+let cost=price(i)
+if(cash<cost){note('Не хватает '+(cost-cash)+' ★');return}
 cash-=cost;food=i;previous=fat;fat+=i===0?1:.5;eaten++;points+=Math.round(100*fat);growth=time;go('grow');beep(350)}
 function stop(){
 sky();house('АЗС  •  0'+stage);snow();stats()
@@ -160,26 +176,56 @@ box(10,145,380,352,grad(145,497,'#ffe7be','#ffb46f'),30,4)
 person(113,477,1.53,false,s)
 if(state==='grow'){
 let m=Math.min(1,t/.57);snack(food,294-128*m,306-38*m,1.4*(1-m))
-if(t>.56){txt('+'+fat*100,292,219-13*u,34,D);txt('очков',292,245-13*u,17,D);txt('Пузо +'+(fat-previous),200,560,26,D);txt('Теперь каждая монета дороже!',200,608,18,D)}
+if(t>.56){txt('+'+fat*100,292,219-13*u,34,D);txt('очков',292,245-13*u,17,D);txt('Пузо +'+(fat-previous),200,560,26,D);txt('Теперь за звезду больше очков!',200,608,18,D)}
 if(t>2.25)go('food')
 return}
-txt(eaten===3?'Сыт по горло!':eaten?'Ещё порцию?':'Обед за счёт АЗС',273,207,20,D,850,191)
-txt(eaten===3?'Пора ехать':eaten?'Цена  •  '+eaten*3+' мон.':'Выбери блюдо',275,239,16,D)
-if(eaten<3)for(let i=0;i<3;i++){let x=12+127*i;box(x,511,119,111,W,17,2);snack(i,x+59,547,.86);txt(foods[i],x+59,584,16,D);txt(i?'Пузо +0.5':'Пузо +1',x+59,605,14,B);hit(x,511,119,111,()=>eat(i))}
-if(eaten)btn('Дальше  →  '+routes[stage+1],646,start)
-else txt('Чем больше пузо, тем больше очков!',200,673,18,D)}
+txt(eaten===3?'Сыт по горло!':cash<price(2)?'Мало звёзд':eaten?'Ещё порцию?':'Что берём?',273,207,20,D,850,191)
+txt(eaten===3?'Пора ехать':cash<price(2)?'Можно ехать дальше':'Баланс  '+cash+' ★',275,239,16,D)
+if(eaten<3)for(let i=0;i<3;i++){let x=12+127*i;box(x,511,119,111,cash<price(i)?'#c8d4e4':W,17,2);snack(i,x+59,547,.86);txt(foods[i],x+59,584,16,D);txt(price(i)+' ★  ·  +'+(i?'0,5':'1')+' к пузу',x+59,605,13,cash<price(i)?'#992345':B);hit(x,511,119,111,()=>eat(i))}
+if(stage===3)txt('Дальше ★ пойдут на цветы • остаток в очки',200,724,14,D)
+btn((eaten?'Дальше  →  ':'Без еды  →  ')+routes[stage+1],646,start)}
+function zhirik(){
+at(352,535,1,()=>{
+const gray='#909bb2'
+oval(0,0,33,6,'#54759b66')
+let tip=31+4*Math.sin(time*3)
+for(let w of [13,9]){let c=w===13?D:gray;line(10,-10,28,-15,c,w);line(28,-15,tip,-37,c,w)}
+oval(tip,-37,4.7,5,W)
+oval(0,-20,20,23,gray,2);oval(-3,-16,12,16,W)
+for(let i of [-1,1]){
+oval(i*9,-3,8,5,W,2)
+poly(D,i*22,-47,i*21,-73,i*4,-60)
+poly(gray,i*20,-47,i*19,-69,i*6,-58)
+poly('#ffa6ac',i*18,-55,i*17,-65,i*10,-57)}
+oval(0,-46,24,19,gray,2);oval(0,-39,18,11,W)
+for(let i of [-1,1]){
+oval(i*10,-49,5,6,'#b3ec97',1.6);oval(i*10-1,-49,2.5,5,D);oval(i*10,-51,1.2,1.2,W)
+for(let j of [-1,1])line(i*12,-39+j*2,i*26,-39+j*5,D,1.2)
+line(0,-38,i*4,-36,D,1.5)}
+poly('#fa788a',-5,-43,5,-43,0,-38)
+box(-37,-103,74,25,D,12);txt('Жирик',0,-91,15,Y)
+})}
 function finish(){
 sky();house('ТЮМЕНЬ');snow()
 if(state==='flowers'){
-txt('Тюмень!',200,69,41);txt('Какие цветы подарим Диане?',200,132,22)
-for(let i=0;i<3;i++){let x=10+i*128;box(x,498,124,165,W,20,3);bouquet(x+62,573,1.28,i);txt(['Розы','Пионы','Астры'][i],x+62,635,18,D);hit(x,498,124,165,()=>{flower=i;go('gift')})}return}
+txt('Тюмень!',200,58,39)
+txt('Букет стоит 38 ★    •    У тебя '+cash+' ★',200,110,19,Y)
+if(cash<bouquetPrice){
+txt('Не хватает '+(bouquetPrice-cash)+' ★ на цветы',200,159,23)
+box(18,478,364,228,D,24)
+txt('Собери пропущенные звёзды',200,521,21)
+txt('Всё, что уже собрал, останется у тебя',200,561,16,ice)
+btn('За звёздами  →',605,()=>{stage=3;start(true)},Y,43,314)
+return}
+txt('Какие цветы подарим Диане?',200,164,22)
+for(let i=0;i<3;i++){let x=10+i*128;box(x,498,124,165,W,20,3);bouquet(x+62,573,1.28,i);txt(['Розы','Пионы','Астры'][i],x+62,635,18,D);hit(x,498,124,165,()=>{cash-=bouquetPrice;flower=i;go('gift')})}return}
 let t=state==='kiss'?time-ending:0,k=Math.max(0,Math.min(1,(t-1.1)/1.4)),m=Math.min(1,t)
 let gap= Math.max(153,89+9*fat)
 let left=200-gap*.63,right=left+gap
 person(left,534,1,false,fat,k+(gap-153)*k/51)
 person(right,534,1,true,0,k)
 bouquet(left+67+(gap-36)*m,435+36*m,.9,flower)
-txt(t?'«Илья, я так скучала!»':'«Диана, это тебе!»',200,75,29)
+zhirik();txt(t?'«Илья, я так скучала!»':'«Диана, это тебе!»',200,75,29)
 if(!t){btn('Подарить букет',608,()=>{ending=time;go('kiss');points+=cash*5;record=Math.max(record,points);try{localStorage.bestTrip=record;localStorage.removeItem(key)}catch{};beep(880)})}
 else{
 for(let i=0;i<8;i++){let p=(t*.42+i*.13)%1;txt('♥',right-65+Math.sin(i*9+p)*70,352-p*186,14+p*22,R)}
@@ -189,7 +235,31 @@ function draw(){buttons=[];if(state==='home')home();else if(state==='garage')gar
 if(time<until){box(65,154,270,44,D,17);txt(toast,200,176,18,Y)}}
 let last=0,down
 function frame(ms){let dt=Math.min(.07,(ms-last)/1000);last=ms;time+=dt;tick(dt);draw();requestAnimationFrame(frame)}
-function audio(){try{ctx??=new AudioContext();ctx.resume()}catch{}}
+let bus,nextBeat=0,step=0
+const chords=[[48,55,60,64],[43,55,59,62],[45,52,57,60],[41,53,57,60],[50,57,60,65],[43,55,59,62],[48,55,60,64],[48,55,60,64]]
+const tune=[
+[76,0,79,0,81,79],[74,0,0,0,71,74],[72,0,76,0,79,76],[69,0,0,0,72,76],
+[77,0,81,0,79,77],[76,0,74,0,71,74],[72,0,0,0,76,74],[72,0,0,0,67,71],
+[76,0,79,0,81,79],[83,0,79,0,74,0],[81,0,76,0,72,76],[77,0,0,0,76,72],
+[74,0,77,0,81,84],[83,0,79,0,77,74],[76,0,79,0,74,0],[72,0,0,0,0,0]]
+function tone(n,t,len,vol,type='sine'){
+let o=ctx.createOscillator(),v=ctx.createGain();o.type=type;o.frequency.value=440*2**((n-69)/12)
+v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+.035);v.gain.exponentialRampToValueAtTime(.0001,t+len)
+o.connect(v);v.connect(bus);o.start(t);o.stop(t+len+.02)}
+function music(){
+if(!bus)return
+let now=ctx.currentTime,playing=sound&&!document.hidden&&state!=='pause'
+bus.gain.setTargetAtTime(playing?.75:0,now,.04)
+if(!playing)return
+if(nextBeat<now)nextBeat=now+.03
+while(nextBeat<now+.17){
+let bar=Math.floor(step/6)%16,b=step%6,c=chords[bar%8],n=tune[bar][b]
+if(n){tone(n,nextBeat,1.35,.105);tone(n+12,nextBeat,.55,.013)}
+if(!b)tone(c[0],nextBeat,1.5,.085,'triangle')
+if(b===2||b===4)c.slice(1).forEach((a,i)=>tone(a,nextBeat+i*.022,.84,.026))
+nextBeat+=.31;step++}}
+function audio(){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume()
+if(!bus){bus=ctx.createGain();bus.connect(ctx.destination);music();setInterval(music,80)}}catch{}}
 function coords(e){let r=C.getBoundingClientRect();return [(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*740/r.height]}
 C.onpointerdown=e=>{audio();C.setPointerCapture(e.pointerId);down=[...coords(e),state]}
 C.onpointerup=e=>{if(!down||down[2]!==state)return;let [a,b]=coords(e),dx=a-down[0];down=null
@@ -200,6 +270,6 @@ onkeydown=e=>{audio();let n=buttons.length,j=e.key;if(e.repeat)return
 if(['Escape',' '].includes(j)&&['pause','road'].includes(state)){go(state==='pause'?'road':'pause');draw();return}
 if(j.startsWith('Arrow')){let a=['ArrowRight','ArrowDown'].includes(j)?1:-1;if(state==='road')move(a);else if(n)focusIndex=focusIndex<0?0:(focusIndex+a+n)%n}
 else if((j==='Enter'||j===' ')&&n&&state!=='road'){buttons[Math.max(0,focusIndex)]?.f();focusIndex=-1;draw();beep()}}
-document.onvisibilitychange=()=>{if(document.hidden&&state==='road')go('pause')}
+document.onvisibilitychange=()=>{if(document.hidden&&state==='road')go('pause');music()}
 requestAnimationFrame(frame)
 </script></html>
